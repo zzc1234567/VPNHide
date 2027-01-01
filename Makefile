@@ -8,5 +8,6 @@ TWEAK_NAME = VPNHide
 VPNHide_FILES = VPNHide.m fishhook.c
 VPNHide_CFLAGS = -fobjc-arc
 VPNHide_FRAMEWORKS = Foundation
+VPNHide_LOGOS_DEFAULT_GENERATOR = internal
 
 include $(THEOS_MAKE_PATH)/tweak.mk
