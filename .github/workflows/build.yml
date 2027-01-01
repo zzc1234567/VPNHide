@@ -1,0 +1,41 @@
+name: Build VPNHide dylib
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:   # 允许手动触发
+
+jobs:
+  build:
+    runs-on: macos-13
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Install Theos
+      run: |
+        bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+        echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+        echo "$HOME/theos/bin" >> $GITHUB_PATH
+
+    - name: Build
+      run: |
+        make clean
+        make package
+
+    - name: Extract dylib
+      run: |
+        mkdir -p output
+        # 解压生成的 deb
+        dpkg-deb -x packages/*.deb extracted
+        # 复制 dylib
+        find extracted -name "*.dylib" -exec cp {} output/ \;
+        ls -la output/
+
+    - name: Upload dylib
+      uses: actions/upload-artifact@v4
+      with:
+        name: VPNHide-dylib
+        path: output/*.dylib
+        retention-days: 30
