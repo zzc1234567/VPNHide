@@ -3,33 +3,33 @@ name: Build VPNHide dylib
 on:
   push:
     branches: [ "main", "master" ]
-  workflow_dispatch:   # 允许手动触发
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: macos-13
-
+    runs-on: macos-15
     steps:
-    - name: Checkout
-      uses: actions/checkout@v4
+    - uses: actions/checkout@v4
 
     - name: Install Theos
       run: |
-        bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+        brew install ldid make
+        git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
         echo "THEOS=$HOME/theos" >> $GITHUB_ENV
-        echo "$HOME/theos/bin" >> $GITHUB_PATH
+
+    - name: Fetch fishhook
+      run: |
+        for f in fishhook.c fishhook.h; do
+          curl -fsSLO https://raw.githubusercontent.com/facebook/fishhook/aadc161ac3b80db07a9908851839a17ba63a9eb1/$f
+        done
 
     - name: Build
-      run: |
-        make clean
-        make package
+      run: gmake package FINALPACKAGE=1 GO_EASY_ON_ME=1
 
     - name: Extract dylib
       run: |
         mkdir -p output
-        # 解压生成的 deb
         dpkg-deb -x packages/*.deb extracted
-        # 复制 dylib
         find extracted -name "*.dylib" -exec cp {} output/ \;
         ls -la output/
 
@@ -38,4 +38,4 @@ jobs:
       with:
         name: VPNHide-dylib
         path: output/*.dylib
-        retention-days: 30
+        if-no-files-found: error
