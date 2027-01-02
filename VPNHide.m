@@ -51,23 +51,15 @@ static struct if_nameindex *hooked_if_nameindex(void) {
 
 static CFDictionaryRef (*orig_proxySettings)(void);
 
+// 不返回真实设置：App 读到的永远是“未设置代理”
 static CFDictionaryRef hooked_proxySettings(void) {
-    CFDictionaryRef settings = orig_proxySettings();
-    if (!settings) return settings;
-    CFDictionaryRef scoped = CFDictionaryGetValue(settings, CFSTR("__SCOPED__"));
-    if (!scoped) return settings;
-
-    CFMutableDictionaryRef newScoped = CFDictionaryCreateMutableCopy(NULL, 0, scoped);
-    for (NSString *key in [(__bridge NSDictionary *)scoped allKeys]) {
-        if (isVPNInterface(key.UTF8String)) {
-            CFDictionaryRemoveValue(newScoped, (__bridge CFStringRef)key);
-        }
-    }
-    CFMutableDictionaryRef result = CFDictionaryCreateMutableCopy(NULL, 0, settings);
-    CFDictionarySetValue(result, CFSTR("__SCOPED__"), newScoped);
-    CFRelease(newScoped);
-    CFRelease(settings);
-    return result;
+    NSDictionary *empty = @{
+        @"HTTPEnable": @0,
+        @"HTTPSEnable": @0,
+        @"ProxyAutoConfigEnable": @0,
+    };
+    // 函数名带 Copy，调用方会负责释放
+    return (CFDictionaryRef)CFBridgingRetain(empty);
 }
 
 __attribute__((constructor))
